@@ -36,3 +36,72 @@ function guardarDatos() {
     localStorage.setItem("inventario", JSON.stringify(inventario));
     localStorage.setItem("mermas", JSON.stringify(mermas));
 }
+
+// Renderizar inventario y alertas de nivel minimo
+function renderizarInventario() {
+    const tbody = document.getElementById("tabla-inventario");
+    const alertasDiv = document.getElementById("alertas-stock");
+
+    // Se limpia el contenido previo para no duplicar filas al actualizar
+    tbody.innerHTML = "";
+    alertasDiv.innerHTML = "";
+
+    // Filtrar los ingredientes que esten en o por denajo de su minimo
+    const ingredientesBajos = inventario.filter(item => item.cantidad <= item.minimo);
+
+    if (ingredientesBajos.length > 0) {
+        const nombres = ingredientesBajos.map(item => `${item.nombre} (${item.cantidad} ${item.unidad})`).join(", ");
+        alertasDiv.innerHTML = `<div class="alerta-roja">!ALERTA <strong>Stock bajo:</strong> Reabastecer ${nombres}</div>`;
+    }
+
+    inventario.forEach(item => {
+        const esBajo = item.cantidad <= item.minimo;
+        const estadoTexto = esBajo ? "! Nivel minimo" : "Optimo";
+        const claseEstado = esBajo ? "estado-bajo" : "estado-ok";
+
+        const fila = document.createElement("tr");
+        fila.innerHTML = `
+            <td>${item.nombre}</td>
+            <td>${item.cantidad} ${item.unidad}</td>
+            <td>${item.minimo} ${item.unidad}</td>
+            <td class="${claseEstado}">${estadoTexto}</td>
+        `;
+        tbody.appendChild(fila);
+    });
+}
+
+//Registrar entrada de Ingredientes
+const formEntrada = document.getElementById("form-entrada");
+
+    formEntrada.addEventListener("submit", function(evento) {
+        evento.preventDefault(); //Evita que se recargue la pagina al enviar el formulario
+
+        // Lee los valores escritos por el jefe de cocina
+        const nombre = document.ElementById("nombre-ing").value.trim();
+        const cantidad = parseInt(document.getElementById("cantidad-ing").value);
+        const unidad = document.getElementById("unidad-ing").value.trim();
+        const minimo = pasrseInt(document.getElementById("minimo-ing").value);
+
+        // Verifica si el ingrediente ya existe
+        const existente = inventario.find(
+            item => item.nombre.toLowerCase() === nombre.toLowerCase()
+        );
+
+        if (existente) {
+            // si ya existe se suma la nueva entrada y se actualiza su minimo
+            existente.cantidad += cantidad;
+            existente.minimo = minimo;
+        } else {
+            // si es nuevo se genera un ID y se agrega al inventario
+            const nuevoId = inventario.lenth > 0 ? Math.max(...inventario.map(i => i.id)) + 1 : 1;
+            inventario.push({ id: nuevoId, nombre, cantidad, unidad, minimo});
+        }
+
+        // Guardar cambios y actualizar la tabla
+        guardarDatos();
+        formEntrada.reset();
+        renderizarInventario();
+});
+
+// Llamada incial para que la tabla se muestre al cargar la pagina
+renderizarInventario();
