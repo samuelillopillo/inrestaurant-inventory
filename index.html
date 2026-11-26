@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestor de Inventario - Restaurante</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <h1>Gestor de Inventario de Restaurante</h1>
+        <p>Administra el inventario de tu restaurante de manera eficiente.</p>
+    </header>
+
+    <main>
+        <section id="almacen" class="panel">
+            <h2>1. Almacén e Inventario</h2>
+            <form id="form-entrada">
+                <input type="text" id="nombre-ing" placeholder="ingrediente" required>
+                <input type="number" id="cantidad-ing" placeholder="Cantidad" min="1" required>
+                <input type="text" id="ünidad-ing" placeholder="Unidad (kg, pzas, lt)" required>
+                <input type="number" id="minimo-ing" placeholder="Nivel minimo" min="1" required>
+                <button type="submit">Registrar entrada</button>
+            </form>
+            <div id="alertas-stock"></div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Ingrediente</th>
+                        <th>Cantidad</th>
+                        <th>Minimo</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody id="tabla-inventario"></tbody>
+            </table>
+        </section>
+
+        <section id="cocina" class="panel">
+            <h2>2. Cocina - Preparar Platillo</h2>
+            <div id="lista-cocina"></div>
+        </section>
+
+        <section id="meseros" class="panel">
+            <h2>3. Pantalla de Meseros</h2>
+            <div id="lista-meseros"></div>
+        </section>
+
+        <section id="mermas" class="panel">
+            <h2>4. Reporte de Mermas y Caducados</h2>
+            <form id="form-merma">
+                <select id="select-merma-ing" required></select>
+                <input type="number" id="cantidad-merma" placeholder="Cantidad perdida" min="1" required>
+                <select id="motivo-merma">
+                    <option value="Caducado">Caducado</option>
+                    <option value="Merma en cocina">Merma en cocina</option>
+                    <option value="Dañado">Dañado</option>
+                </select>
+                <button type="submit">Registrar Merma</button>
+            </form>
+            <ul id="lista-mermas"></ul>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
