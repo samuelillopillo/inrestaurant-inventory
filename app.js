@@ -77,10 +77,10 @@ const formEntrada = document.getElementById("form-entrada");
         evento.preventDefault(); //Evita que se recargue la pagina al enviar el formulario
 
         // Lee los valores escritos por el jefe de cocina
-        const nombre = document.ElementById("nombre-ing").value.trim();
+        const nombre = document.getElementById("nombre-ing").value.trim();
         const cantidad = parseInt(document.getElementById("cantidad-ing").value);
         const unidad = document.getElementById("unidad-ing").value.trim();
-        const minimo = pasrseInt(document.getElementById("minimo-ing").value);
+        const minimo = parseInt(document.getElementById("minimo-ing").value);
 
         // Verifica si el ingrediente ya existe
         const existente = inventario.find(
@@ -93,15 +93,90 @@ const formEntrada = document.getElementById("form-entrada");
             existente.minimo = minimo;
         } else {
             // si es nuevo se genera un ID y se agrega al inventario
-            const nuevoId = inventario.lenth > 0 ? Math.max(...inventario.map(i => i.id)) + 1 : 1;
+            const nuevoId = inventario.length > 0 ? Math.max(...inventario.map(i => i.id)) + 1 : 1;
             inventario.push({ id: nuevoId, nombre, cantidad, unidad, minimo});
         }
 
         // Guardar cambios y actualizar la tabla
         guardarDatos();
         formEntrada.reset();
-        renderizarInventario();
+        actualizarTodo();
 });
 
-// Llamada incial para que la tabla se muestre al cargar la pagina
-renderizarInventario();
+// Verifica si alcanza el stock para preparar una receta
+function hayIngredientesSuficientes(receta) {
+    return receta.ingredientes.every(req => {
+        const ing = inventario.find(item => item.id === req.ingredienteId);
+        return ing && ing.cantidad >= req.cantidad;
+    });
+}
+
+// Descuento automatico al preparar una receta
+function prepararReceta(recetaId) {
+    const receta = recetas.find(r => r.id === recetaId);
+    if (!receta) {
+        alert(`No hay suficientes ingredientes para preparar: ${receta.nombre}`);
+        return;
+
+    if (!hayIngredientesSuficientes(receta)){
+        alert(`No hay suficientes ingredientes para preparar: ${receta.nombre}`);
+        return;
+    }
+    }
+
+    // Se descuenta cada ingrediente de la receta del inventario
+    receta.ingredientes.forEach(req => {
+        const ing = inventario.find(item => item.id === req.ingredienteId);
+        if (ing) {
+            ing.cantidad -= req.cantidad;
+        }
+    });
+
+    guardarDatos();
+    actualizarTodo(); // Actualiza tabla, alertas, cocina y meseros
+}
+
+function renderizarCocina() {
+    const divCocina = document.getElementById("lista-cocina");
+    divCocina.innerHTML = "";
+
+    recetas.forEach(receta => {
+        const disponible = hayIngredientesSuficientes(receta);
+        const tarjeta = document.createElement("div");
+        tarjeta.className = "tarjeta-receta";
+
+        tarjeta.innerHTML = `
+            <strong>${receta.id}</strong>
+            <button onclick="prepararReceta(${receta.id})" ${!disponible ? "disabled" : ""}>
+                ${disponible ? "Preparar (- ingredientes)" : "Sin stock"}
+            </button>
+        `;
+        divCocina.appendChild(tarjeta);    
+    });
+}
+
+// Pantalla de Meseros (disponibilidad en tiempo real)
+function renderizarMeseros() {
+    const divMeseros = document.getElementById("lista-meseros");
+    divMeseros.innerHTML = "";
+
+    recetas.forEach(receta => {
+        const disponible = hayIngredientesSuficientes(receta);
+        const tarjeta = document.createElement("div");
+        tarjeta.className = disponible ? "mesero-disponible" : "mesero-agotado";
+
+        tarjeta.innerHTML = `
+            <span>${receta.nombre}</span> -
+            <strong>${disponible ? "Disponible" : "Agotado"}</strong>
+        `;
+        divMeseros.appendChild(tarjeta);
+    });
+}
+
+function actualizarTodo() {
+    renderizarInventario();
+    renderizarCocina();
+    renderizarMeseros();
+}
+
+actualizarTodo();
