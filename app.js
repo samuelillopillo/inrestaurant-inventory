@@ -146,7 +146,7 @@ function renderizarCocina() {
         tarjeta.className = "tarjeta-receta";
 
         tarjeta.innerHTML = `
-            <strong>${receta.id}</strong>
+            <strong>${receta.nombre}</strong>
             <button onclick="prepararReceta(${receta.id})" ${!disponible ? "disabled" : ""}>
                 ${disponible ? "Preparar (- ingredientes)" : "Sin stock"}
             </button>
@@ -173,10 +173,81 @@ function renderizarMeseros() {
     });
 }
 
+// Reporte de Mermas y Caducados
+function renderizarSelectMermas() {
+    const select = document.getElementById("select-merma-ing");
+    select.innerHTML = "";
+
+    inventario.forEach(item => {
+        const opcion = document.createElement("option");
+        opcion.value = item.id;
+        opcion.textContent = `${item.nombre} (Stock: ${item.cantidad} ${item.unidad})`;
+        select.appendChild(opcion);
+    });
+}
+
+function renderizarMermas() {
+    const lista = document.getElementById("lista-mermas");
+    lista.innerHTML = "";
+
+    if (mermas.length === 0) {
+        lista.innerHTML = "<li>No hay mermas registradas esta semana.</li>";
+        return;
+    }
+
+    mermas.forEach(merma => {
+        const li = document.createElement("li");
+        li.innerHTML = `
+            <strong>${merma.fecha}</strong> - ${merma.ingrediente}:
+            -${merma.cantidad} ${merma.unidad}
+            <em>(${merma.motivo})</em>
+        `;
+        lista.appendChild(li);
+    });
+}
+
+const formMerma = document.getElementById("form-merma");
+
+formMerma.addEventListener("submit", function(evento) {
+    evento.preventDefault();
+
+    const ingredienteId = parseInt(document.getElementById("select-merma-ing").value);
+    const cantidad = parseInt(document.getElementById("cantidad-merma").value);
+    const motivo = document.getElementById("motivo-merma").value;
+
+    const ing = inventario.find(item => item.id === ingredienteId);
+    if (!ing) return;
+
+    // No se puede perder mas de lo que hay es stock
+    if (cantidad > ing.cantidad) {
+        alert(`No puedes registrar ${cantidad} ${ing.cantidad} de merma si solo hay ${ing.cantidad} en stock.`);
+        return;
+    }
+
+    // se descuenta la perdida del inventario
+    ing.cantidad -= cantidad;
+
+    // Se guarda el registro con la fecha actual
+    const fechaHoy = new Date().toLocaleDateString("es-MX");
+    mermas.push({
+        fecha: fechaHoy,
+        ingrediente: ing.nombre,
+        cantidad: cantidad,
+        unidad: ing.unidad,
+        motivo: motivo
+    });
+
+    guardarDatos();
+    formMerma.reset();
+    actualizarTodo();
+})
+
 function actualizarTodo() {
     renderizarInventario();
     renderizarCocina();
     renderizarMeseros();
+    renderizarSelectMermas();
+    renderizarMermas();
 }
 
 actualizarTodo();
