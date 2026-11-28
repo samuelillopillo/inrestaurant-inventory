@@ -38,15 +38,17 @@ function guardarDatos() {
 }
 
 // Renderizar inventario y alertas de nivel minimo
+// Renderizar inventario, alertas (H3) y filtros (H6)
 function renderizarInventario() {
     const tbody = document.getElementById("tabla-inventario");
     const alertasDiv = document.getElementById("alertas-stock");
+    const textoBusqueda = document.getElementById("buscar-ing").value.trim().toLowerCase();
+    const soloBajo = document.getElementById("filtro-bajo").checked;
 
-    // Se limpia el contenido previo para no duplicar filas al actualizar
     tbody.innerHTML = "";
     alertasDiv.innerHTML = "";
 
-    // Filtrar los ingredientes que esten en o por denajo de su minimo
+    // Las alertas de stock bajo siempre evalúan todo el inventario
     const ingredientesBajos = inventario.filter(item => item.cantidad <= item.minimo);
 
     if (ingredientesBajos.length > 0) {
@@ -54,7 +56,19 @@ function renderizarInventario() {
         alertasDiv.innerHTML = `<div class="alerta-roja">!ALERTA <strong>Stock bajo:</strong> Reabastecer ${nombres}</div>`;
     }
 
-    inventario.forEach(item => {
+    // Filtrado por nombre y/o stock bajo (H6)
+    const inventarioFiltrado = inventario.filter(item => {
+        const coincideNombre = item.nombre.toLowerCase().includes(textoBusqueda);
+        const coincideStock = soloBajo ? item.cantidad <= item.minimo : true;
+        return coincideNombre && coincideStock;
+    });
+
+    if (inventarioFiltrado.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="sin-resultados">No se encontraron ingredientes con ese filtro.</td></tr>`;
+        return;
+    }
+
+    inventarioFiltrado.forEach(item => {
         const esBajo = item.cantidad <= item.minimo;
         const estadoTexto = esBajo ? "! Nivel minimo" : "Optimo";
         const claseEstado = esBajo ? "estado-bajo" : "estado-ok";
@@ -69,6 +83,10 @@ function renderizarInventario() {
         tbody.appendChild(fila);
     });
 }
+
+// Eventos en tiempo real para el buscador y checkbox (H6)
+document.getElementById("buscar-ing").addEventListener("input", renderizarInventario);
+document.getElementById("filtro-bajo").addEventListener("change", renderizarInventario);
 
 //Registrar entrada de Ingredientes
 const formEntrada = document.getElementById("form-entrada");
@@ -114,14 +132,11 @@ function hayIngredientesSuficientes(receta) {
 // Descuento automatico al preparar una receta
 function prepararReceta(recetaId) {
     const receta = recetas.find(r => r.id === recetaId);
-    if (!receta) {
-        alert(`No hay suficientes ingredientes para preparar: ${receta.nombre}`);
-        return;
+    if (!receta) return;
 
     if (!hayIngredientesSuficientes(receta)){
         alert(`No hay suficientes ingredientes para preparar: ${receta.nombre}`);
         return;
-    }
     }
 
     // Se descuenta cada ingrediente de la receta del inventario
@@ -220,7 +235,7 @@ formMerma.addEventListener("submit", function(evento) {
 
     // No se puede perder mas de lo que hay es stock
     if (cantidad > ing.cantidad) {
-        alert(`No puedes registrar ${cantidad} ${ing.cantidad} de merma si solo hay ${ing.cantidad} en stock.`);
+        alert(`No puedes registrar ${cantidad} ${ing.unidad} de merma si solo hay ${ing.cantidad} en stock.`);
         return;
     }
 
