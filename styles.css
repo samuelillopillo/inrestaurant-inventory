@@ -242,3 +242,60 @@ th {
 .btn-eliminar:hover {
     background-color: #b91c1c;
 }
+
+/* H8: Gestión de recetas */
+.form-receta {
+    flex-direction: column;
+    background-color: #f8fafc;
+    padding: 14px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    margin-bottom: 18px;
+}
+
+.selector-ing-receta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.selector-ing-receta input[type="number"] {
+    max-width: 100px;
+}
+
+#btn-agregar-ing-receta {
+    background-color: #0f766e;
+}
+
+#btn-agregar-ing-receta:hover {
+    background-color: #115e59;
+}
+
+#lista-temp-ing {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+#lista-temp-ing li {
+    background-color: #e0f2fe;
+    color: #0369a1;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.tarjeta-receta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.acciones-receta {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    justify-content: space-between;
+}

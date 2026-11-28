@@ -46,6 +46,16 @@
 
         <section id="cocina" class="panel">
             <h2>2. Cocina - Preparar Platillo</h2>
+            <form id="form-receta" class="form-receta">
+                <input type="text" id="nombre-receta" placeholder="Nombre del nuevo platillo" required>
+                <div class="selector-ing-receta">
+                    <select id="select-receta-ing"></select>
+                    <input type="number" id="cant-receta-ing" placeholder="Cant." min="1" value="1">
+                    <button type="button" id="btn-agregar-ing-receta">+ Ingrediente</button>
+                </div>
+                <ul id="lista-temp-ing"></ul>
+                <button type="submit">Guardar receta</button>
+            </form>
             <div id="lista-cocina"></div>
         </section>
 

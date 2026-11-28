@@ -7,7 +7,7 @@ const inventarioInicial = [
 ];
 
 // Recetas
-const recetas = [
+const recetasIniciales = [
     {
         id: 101,
         nombre: "Hamburguesa de Queso",
@@ -29,11 +29,13 @@ const recetas = [
 
 // Cargar datos
 let inventario = JSON.parse(localStorage.getItem("inventario")) || inventarioInicial;
+let recetas = JSON.parse(localStorage.getItem("recetas")) || recetasIniciales;
 let mermas = JSON.parse(localStorage.getItem("mermas")) || [];
 
 // Funcion para guardar cambios
 function guardarDatos() {
     localStorage.setItem("inventario", JSON.stringify(inventario));
+    localStorage.setItem("recetas", JSON.stringify(recetas));
     localStorage.setItem("mermas", JSON.stringify(mermas));
 }
 
@@ -204,12 +206,94 @@ function renderizarCocina() {
 
         tarjeta.innerHTML = `
             <strong>${receta.nombre}</strong>
-            <button onclick="prepararReceta(${receta.id})" ${!disponible ? "disabled" : ""}>
-                ${disponible ? "Preparar (- ingredientes)" : "Sin stock"}
-            </button>
+            <div class="acciones-receta">
+                <button onclick="prepararReceta(${receta.id})" ${!disponible ? "disabled" : ""}>
+                    ${disponible ? "Preparar (- ingredientes)" : "Sin stock"}
+                </button>
+                <button class="btn-eliminar" onclick="eliminarReceta(${receta.id})">Eliminar</button>
+            </div>
         `;
-        divCocina.appendChild(tarjeta);    
+        divCocina.appendChild(tarjeta);
     });
+}
+
+//H8 Gestion de recetas desde la interfaz
+let ingredientesTemp = [];
+
+function renderizarSelectRecetas() {
+    const select = document.getElementById("select-receta-ing");
+    select.innerHTML = "";
+
+    inventario.forEach(item => {
+        const opcion = document.createElement("option");
+        opcion.value = item.id;
+        opcion.textContent = `${item.nombre} (${item.unidad})`;
+        select.appendChild(opcion);
+    });
+}
+
+function renderizarIngredientesTemp() {
+    const lista = document.getElementById("lista-temp-ing");
+    lista.innerHTML = "";
+
+    ingredientesTemp.forEach((req, index) => {
+        const ing = inventario.find(i => i.id === req.ingredienteId);
+        const nombreIng = ing ? ing.nombre : "Desconocido";
+        const li = document.createElement("li");
+        li.textContent = `${nombreIng} x${req.cantidad}`;
+        lista.appendChild(li);
+    });
+}
+
+document.getElementById("btn-agregar-ing-receta").addEventListener("click", function() {
+    const ingredienteId = parseInt(document.getElementById("select-receta-ing").value);
+    const cantidad = parseInt(document.getElementById("cant-receta-ing").value);
+
+    if (isNaN(ingredienteId) || isNaN(cantidad) || cantidad < 1) return;
+
+    const yaAgregado = ingredientesTemp.find(i => i.ingredienteId === ingredienteId);
+    if (yaAgregado) {
+        yaAgregado.cantidad += cantidad;
+    } else {
+        ingredientesTemp.push({ ingredienteId, cantidad});
+    }
+
+    renderizarIngredientesTemp();
+});
+
+document.getElementById("form-receta").addEventListener("submit", function(evento) {
+    evento.preventDefault();
+
+    const nombre = document.getElementById("nombre-receta").value.trim();
+
+    if (ingredientesTemp.length === 0) {
+        alert("Agrega al menos un ingrediente a la receta antes de guardarla.");
+        return;
+    }
+
+    const nuevoId = recetas.length > 0 ? Math.max(...recetas.map(r => r.id)) + 1 : 101;
+    recetas.push({
+        id: nuevoId,
+        nombre: nombre,
+        ingredientes : [...ingredientesTemp]
+    });
+
+    ingredientesTemp = [];
+    guardarDatos();
+    this.reset();
+    renderizarIngredientesTemp();
+    actualizarTodo();
+});
+
+function eliminarReceta(recetaId) {
+    const receta = recetas.find(r => r.id === recetaId);
+    if (!receta) return;
+
+    if(!confirm(`Eliminar la receta "${receta.nombre}" del menu?`)) return;
+
+    recetas = recetas.filter(r => r.id !== recetaId);
+    guardarDatos();
+    actualizarTodo();
 }
 
 // Pantalla de Meseros (disponibilidad en tiempo real)
@@ -302,6 +386,7 @@ formMerma.addEventListener("submit", function(evento) {
 function actualizarTodo() {
     renderizarInventario();
     renderizarCocina();
+    renderizarSelectRecetas();
     renderizarMeseros();
     renderizarSelectMermas();
     renderizarMermas();
