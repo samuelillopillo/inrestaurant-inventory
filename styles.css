@@ -320,3 +320,51 @@ th {
     color: #dc2626;
     font-weight: 700;
 }
+
+/* H10: Lista de compras automática */
+.acciones-compras {
+    margin-bottom: 14px;
+}
+
+#btn-copiar-compras {
+    background-color: #0f766e;
+}
+
+#btn-copiar-compras:hover:not(:disabled) {
+    background-color: #115e59;
+}
+
+#lista-compras {
+    list-style: none;
+    display: grid;
+    gap: 10px;
+}
+
+#lista-compras li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    background-color: #eff6ff;
+    border-left: 4px solid #2563eb;
+    border-radius: 6px;
+}
+
+#lista-compras li.compras-vacio {
+    background-color: #f0fdf4;
+    border-left-color: #16a34a;
+    color: #166534;
+    font-weight: 600;
+}
+
+.btn-reabastecer {
+    background-color: #16a34a;
+    padding: 6px 12px;
+    font-size: 0.85rem;
+}
+
+.btn-reabastecer:hover {
+    background-color: #15803d;
+}

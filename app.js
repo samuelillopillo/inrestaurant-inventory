@@ -427,6 +427,70 @@ formMerma.addEventListener("submit", function(evento) {
     actualizarTodo();
 })
 
+function obtenerPendientesCompra() {
+    return inventario
+        .filter(item => item.cantidad <= item.minimo)
+        .map(item => ({
+            ...item,
+            sugerido: (item.minimo * 2) - item.cantidad
+        }));
+}
+
+function renderizarListaCompras() {
+    const lista = document.getElementById("lista-compras");
+    const btnCopiar = document.getElementById("btn-copiar-compras");
+    lista.innerHTML = "";
+
+    const pendientes = obtenerPendientesCompra();
+
+    if (pendientes.length === 0) {
+        lista.innerHTML = `<li class="compras-vacio">Todo el inventario está en nivel óptimo. No hay compras pendientes.</li>`;
+        btnCopiar.disabled = true;
+        return;
+    }
+
+    btnCopiar.disabled = false;
+
+    pendientes.forEach(item => {
+        const li = document.createElement("li");
+        li.innerHTML = `
+        <div>
+            <strong>${item.nombre}</strong> -
+            Actual: ${item.cantidad} ${item.unidad} (Min: ${item.minimo}) |
+            <strong>Pedir: ${item.sugerido} ${item.unidad}</strong>
+        </div>
+        <button class="btn-reabastecer" onclick="reabastecerIngrediente(${item.id}, ${item.sugerido})">
+            + Recibir (${item.sugerido} ${item.unidad})
+        </button>
+        `;
+        lista.appendChild(li);
+    });
+}
+
+function reabastecerIngrediente(id, cantidadComprada) {
+    const ing = inventario.find(item => item.id === id);
+    if (!ing) return;
+
+    ing.cantidad += cantidadComprada;
+    guardarDatos();
+    actualizarTodo();
+}
+
+document.getElementById("btn-copiar-compras").addEventListener("click", function() {
+    const pendientes = obtenerPendientesCompra();
+    if (pendientes.length === 0) return;
+
+    const fecha = new Date().toLocaleDateString("es-MX");
+    const lineas = pendientes.map(
+        item => `- ${item.nombre}: Pedir ${item.sugerido} ${item.unidad} (actual: ${item.cantidad} ${item.unidad})`
+    );
+    const textoPedido = `Pedido de insumos (${fecha}):\n${lineas.join("\n")}`;
+
+    navigator.clipboard.writeText(textoPedido)
+        .then(() => alert("Lista de compras copiada al portapapeles."))
+        .catch(() => alert(textoPedido));
+});
+
 function actualizarTodo() {
     renderizarInventario();
     renderizarCocina();
@@ -434,6 +498,7 @@ function actualizarTodo() {
     renderizarMeseros();
     renderizarSelectMermas();
     renderizarMermas();
+    renderizarListaCompras();
 }
 
 actualizarTodo();
