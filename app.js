@@ -64,7 +64,7 @@ function renderizarInventario() {
     });
 
     if (inventarioFiltrado.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" class="sin-resultados">No se encontraron ingredientes con ese filtro.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="sin-resultados">No se encontraron ingredientes con ese filtro.</td></tr>`;
         return;
     }
 
@@ -79,6 +79,10 @@ function renderizarInventario() {
             <td>${item.cantidad} ${item.unidad}</td>
             <td>${item.minimo} ${item.unidad}</td>
             <td class="${claseEstado}">${estadoTexto}</td>
+            <td class="acciones-tabla">
+                <button class="btn-editar" onclick="editarIngrediente(${item.id})">Editar</button>
+                <button class="btn-eliminar" onclick="eliminarIngrediente(${item.id})">Eliminar</button>
+            </td>
         `;
         tbody.appendChild(fila);
     });
@@ -87,6 +91,44 @@ function renderizarInventario() {
 // Eventos en tiempo real para el buscador y checkbox (H6)
 document.getElementById("buscar-ing").addEventListener("input", renderizarInventario);
 document.getElementById("filtro-bajo").addEventListener("change", renderizarInventario);
+
+// H7 Editar y eliminar ingredientes
+function editarIngrediente(id) {
+    const ing = inventario.find(item => item.id === id);
+    if (!ing) return;
+
+    const nuevaCantidadStr = prompt(`Nueva cantidad para "${ing.nombre}" (${ing.unidad}):`, ing.cantidad);
+    if (nuevaCantidadStr === null) return; // Si cancela, no hace nada
+
+    const nuevoMinimoStr = prompt(`Nuevo nivel minimo para "${ing.nombre}" (${ing.unidad}):`, ing.minimo);
+    if (nuevoMinimoStr === null) return;
+
+    const nuevaCantidad = parseInt(nuevaCantidadStr);
+    const nuevoMinimo = parseInt(nuevoMinimoStr);
+
+    if (isNaN(nuevaCantidad) || nuevaCantidad < 0 || isNaN(nuevoMinimo) || nuevoMinimo < 1) {
+        alert("Ingresa valores numericos válidos (cantidad >= 0 y mínimo >= 1).");
+        return;
+    }
+
+    ing.cantidad = nuevaCantidad;
+    ing.minimo = nuevoMinimo;
+
+    guardarDatos();
+    actualizarTodo();
+}
+
+function eliminarIngrediente(id) {
+    const ing = inventario.find(item => item.id === id);
+    if (!ing) return;
+
+    const confirmar = confirm(`Seguro que deseas eliminar "${ing.nombre}" del inventario?`);
+    if (!confirmar) return;
+
+    inventario = inventario.filter(item => item.id !== id);
+    guardarDatos();
+    actualizarTodo();
+}
 
 //Registrar entrada de Ingredientes
 const formEntrada = document.getElementById("form-entrada");

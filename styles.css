@@ -215,3 +215,30 @@ th {
     font-style: italic;
     padding: 16px;
 }
+
+/* H7: Botones de editar y eliminar en tabla */
+.acciones-tabla {
+    display: flex;
+    gap: 6px;
+}
+
+.btn-editar, .btn-eliminar {
+    padding: 6px 10px;
+    font-size: 0.85rem;
+}
+
+.btn-editar {
+    background-color: #d97706;
+}
+
+.btn-editar:hover {
+    background-color: #b45309;
+}
+
+.btn-eliminar {
+    background-color: #dc2626;
+}
+
+.btn-eliminar:hover {
+    background-color: #b91c1c;
+}
