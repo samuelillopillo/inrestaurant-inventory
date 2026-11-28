@@ -299,3 +299,24 @@ th {
     width: 100%;
     justify-content: space-between;
 }
+
+/* H9: Alertas y estados de caducidad */
+.alerta-amarilla {
+    background-color: #fef3c7;
+    color: #92400e;
+    border-left: 5px solid #d97706;
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-bottom: 16px;
+    font-size: 0.95rem;
+}
+
+.caducidad-pronto {
+    color: #d97706;
+    font-weight: 700;
+}
+
+.caducidad-vencida {
+    color: #dc2626;
+    font-weight: 700;
+}

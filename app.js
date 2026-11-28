@@ -39,23 +39,62 @@ function guardarDatos() {
     localStorage.setItem("mermas", JSON.stringify(mermas));
 }
 
-// Renderizar inventario y alertas de nivel minimo
-// Renderizar inventario, alertas (H3) y filtros (H6)
+//H9 Evaluar estado d3e caducidad de un ingrediente
+function evaluarCaducidad(fechaStr) {
+    if (!fechaStr) {
+        return { texto: "Sin fecha", clase: "", estado: "sin-fecha"};
+    }
+
+    const hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+
+    // Se agrega T00:00:00 para evitar desfaces de zona horaria
+    const fechaCad = new Date(fechaStr + "T00:00:00");
+    const diffMs = fechaCad - hoy;
+    const dias = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+
+    if (dias < 0) {
+        return {texto: `${fechaStr} (Vencido)`, clase: "caducidad-vencida", estado: "vencido"};
+    } else if (dias === 0) {
+        return {texto: `${fechaStr} (Vence hoy)`, clase: "caducidad-pronto", estado: "pronto"};
+    } else if (dias <= 3) {
+        return {texto: `${fechaStr} (Vence en ${dias}d)`, clase: "caducidad-pronto", estado: "pronto"};
+    } else {
+        return {texto: fechaStr, clase: "", estado: "ok"};
+    }
+}
+
+// Renderizar inventario, alertas (H3), filtros (H6) y caducidad (H9)
 function renderizarInventario() {
     const tbody = document.getElementById("tabla-inventario");
     const alertasDiv = document.getElementById("alertas-stock");
+    const alertasCadDiv = document.getElementById("alertas-caducidad");
     const textoBusqueda = document.getElementById("buscar-ing").value.trim().toLowerCase();
     const soloBajo = document.getElementById("filtro-bajo").checked;
 
     tbody.innerHTML = "";
     alertasDiv.innerHTML = "";
+    alertasCadDiv.innerHTML = "";
 
-    // Las alertas de stock bajo siempre evalúan todo el inventario
+    // Alertas de stock bajo (H3)
     const ingredientesBajos = inventario.filter(item => item.cantidad <= item.minimo);
-
     if (ingredientesBajos.length > 0) {
         const nombres = ingredientesBajos.map(item => `${item.nombre} (${item.cantidad} ${item.unidad})`).join(", ");
         alertasDiv.innerHTML = `<div class="alerta-roja">!ALERTA <strong>Stock bajo:</strong> Reabastecer ${nombres}</div>`;
+    }
+
+    // Alertas de caducidad (H9)
+    const vencidos = inventario.filter(item => evaluarCaducidad(item.caducidad).estado === "vencido");
+    const proximos = inventario.filter(item => evaluarCaducidad(item.caducidad).estado === "pronto");
+
+    if (vencidos.length > 0) {
+        const nombres = vencidos.map(i => `${i.nombre} (${i.caducidad})`).join(", ");
+        alertasCadDiv.innerHTML += `<div class="alerta-roja">!CADUCADO <strong>Retirar de almacén:</strong> ${nombres}</div>`;
+    }
+
+    if (proximos.length > 0) {
+        const nombres = proximos.map(i => `${i.nombre} (${i.caducidad})`).join(", ");
+        alertasCadDiv.innerHTML += `<div class="alerta-amarilla">!PRÓXIMO A CADUCAR <strong>Usar primero:</strong> ${nombres}</div>`;
     }
 
     // Filtrado por nombre y/o stock bajo (H6)
@@ -66,7 +105,7 @@ function renderizarInventario() {
     });
 
     if (inventarioFiltrado.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="sin-resultados">No se encontraron ingredientes con ese filtro.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="sin-resultados">No se encontraron ingredientes con ese filtro.</td></tr>`;
         return;
     }
 
@@ -74,12 +113,14 @@ function renderizarInventario() {
         const esBajo = item.cantidad <= item.minimo;
         const estadoTexto = esBajo ? "! Nivel minimo" : "Optimo";
         const claseEstado = esBajo ? "estado-bajo" : "estado-ok";
+        const infoCad = evaluarCaducidad(item.caducidad);
 
         const fila = document.createElement("tr");
         fila.innerHTML = `
             <td>${item.nombre}</td>
             <td>${item.cantidad} ${item.unidad}</td>
             <td>${item.minimo} ${item.unidad}</td>
+            <td class="${infoCad.clase}">${infoCad.texto}</td>
             <td class="${claseEstado}">${estadoTexto}</td>
             <td class="acciones-tabla">
                 <button class="btn-editar" onclick="editarIngrediente(${item.id})">Editar</button>
@@ -100,10 +141,13 @@ function editarIngrediente(id) {
     if (!ing) return;
 
     const nuevaCantidadStr = prompt(`Nueva cantidad para "${ing.nombre}" (${ing.unidad}):`, ing.cantidad);
-    if (nuevaCantidadStr === null) return; // Si cancela, no hace nada
+    if (nuevaCantidadStr === null) return;
 
     const nuevoMinimoStr = prompt(`Nuevo nivel minimo para "${ing.nombre}" (${ing.unidad}):`, ing.minimo);
     if (nuevoMinimoStr === null) return;
+
+    const nuevaCaducidad = prompt(`Fecha de caducidad (AAAA-MM-DD, dejar vacío para quitar):`, ing.caducidad || "");
+    if (nuevaCaducidad === null) return;
 
     const nuevaCantidad = parseInt(nuevaCantidadStr);
     const nuevoMinimo = parseInt(nuevoMinimoStr);
@@ -115,6 +159,7 @@ function editarIngrediente(id) {
 
     ing.cantidad = nuevaCantidad;
     ing.minimo = nuevoMinimo;
+    ing.caducidad = nuevaCaducidad.trim();
 
     guardarDatos();
     actualizarTodo();
@@ -136,34 +181,33 @@ function eliminarIngrediente(id) {
 const formEntrada = document.getElementById("form-entrada");
 
     formEntrada.addEventListener("submit", function(evento) {
-        evento.preventDefault(); //Evita que se recargue la pagina al enviar el formulario
+        evento.preventDefault();
 
-        // Lee los valores escritos por el jefe de cocina
         const nombre = document.getElementById("nombre-ing").value.trim();
         const cantidad = parseInt(document.getElementById("cantidad-ing").value);
         const unidad = document.getElementById("unidad-ing").value.trim();
         const minimo = parseInt(document.getElementById("minimo-ing").value);
+        const caducidad = document.getElementById("caducidad-ing").value;
 
-        // Verifica si el ingrediente ya existe
         const existente = inventario.find(
             item => item.nombre.toLowerCase() === nombre.toLowerCase()
         );
 
         if (existente) {
-            // si ya existe se suma la nueva entrada y se actualiza su minimo
             existente.cantidad += cantidad;
             existente.minimo = minimo;
+            if (caducidad) {
+                existente.caducidad = caducidad;
+            }
         } else {
-            // si es nuevo se genera un ID y se agrega al inventario
             const nuevoId = inventario.length > 0 ? Math.max(...inventario.map(i => i.id)) + 1 : 1;
-            inventario.push({ id: nuevoId, nombre, cantidad, unidad, minimo});
+            inventario.push({ id: nuevoId, nombre, cantidad, unidad, minimo, caducidad: caducidad || "" });
         }
 
-        // Guardar cambios y actualizar la tabla
         guardarDatos();
         formEntrada.reset();
         actualizarTodo();
-});
+    });
 
 // Verifica si alcanza el stock para preparar una receta
 function hayIngredientesSuficientes(receta) {

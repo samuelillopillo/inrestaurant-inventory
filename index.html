@@ -20,9 +20,11 @@
                 <input type="number" id="cantidad-ing" placeholder="Cantidad" min="1" required>
                 <input type="text" id="unidad-ing" placeholder="Unidad (kg, pzas, lt)" required>
                 <input type="number" id="minimo-ing" placeholder="Nivel minimo" min="1" required>
+                <input type="date" id="caducidad-ing" title="Fecha de caducidad (opcional)">
                 <button type="submit">Registrar entrada</button>
             </form>
             <div id="alertas-stock"></div>
+            <div id="alertas-caducidad"></div>
             <div class="barra-filtros">
                 <input type="text" id="buscar-ing" placeholder="Buscar ingrediente por nombre...">
                 <label class="filtro-check">
@@ -36,6 +38,7 @@
                         <th>Ingrediente</th>
                         <th>Cantidad</th>
                         <th>Minimo</th>
+                        <th>Caducidad</th>
                         <th>Estado</th>
                         <th>Acciones</th>
                     </tr>
