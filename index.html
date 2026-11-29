@@ -12,6 +12,16 @@
         <p>Administra el inventario de tu restaurante de manera eficiente.</p>
     </header>
 
+    <nav class="nav-tabs">
+        <button type="button" class="tab-btn activo" data-tab="almacen">Almacén</button>
+        <button type="button" class="tab-btn" data-tab="cocina">Cocina</button>
+        <button type="button" class="tab-btn" data-tab="meseros">Meseros</button>
+        <button type="button" class="tab-btn" data-tab="mermas">Mermas</button>
+        <button type="button" class="tab-btn" data-tab="compras">Compras</button>
+        <button type="button" class="tab-btn" data-tab="kardex">Kardex</button>
+        <button type="button" class="tab-btn" data-tab="todos">Ver todo</button>
+    </nav>
+
     <main>
         <section id="almacen" class="panel">
             <h2>1. Almacén e Inventario</h2>
@@ -20,6 +30,7 @@
                 <input type="number" id="cantidad-ing" placeholder="Cantidad" min="1" required>
                 <input type="text" id="unidad-ing" placeholder="Unidad (kg, pzas, lt)" required>
                 <input type="number" id="minimo-ing" placeholder="Nivel minimo" min="1" required>
+                <input type="number" id="costo-ing" placeholder="Costo unit. ($)" min="0" step="0.01" required>
                 <input type="date" id="caducidad-ing" title="Fecha de caducidad (opcional)">
                 <button type="submit">Registrar entrada</button>
             </form>
@@ -38,6 +49,7 @@
                         <th>Ingrediente</th>
                         <th>Cantidad</th>
                         <th>Minimo</th>
+                        <th>Costo Unit.</th>
                         <th>Caducidad</th>
                         <th>Estado</th>
                         <th>Acciones</th>

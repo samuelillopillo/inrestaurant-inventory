@@ -1,9 +1,9 @@
 // Datos iniciales 
 const inventarioInicial = [
-    { id: 1, nombre: "Carne de res", cantidad: 10, unidad: "pzas", minimo: 3},
-    { id: 2, nombre: "Pan de hamburguesa", cantidad: 10, unidad: "pzas", minimo: 4},
-    { id: 3, nombre: "Queso", cantidad: 8, unidad: "pzas", minimo: 2},
-    { id: 4, nombre: "Totillas", cantidad: 20, unidad: "pzas", minimo: 6}
+    { id: 1, nombre: "Carne de res", cantidad: 10, unidad: "pzas", minimo: 3, costo: 30 },
+    { id: 2, nombre: "Pan de hamburguesa", cantidad: 10, unidad: "pzas", minimo: 4, costo: 8 },
+    { id: 3, nombre: "Queso", cantidad: 8, unidad: "pzas", minimo: 2, costo: 6 },
+    { id: 4, nombre: "Tortillas", cantidad: 20, unidad: "pzas", minimo: 6, costo: 1.5 }
 ];
 
 // Recetas
@@ -107,7 +107,7 @@ function renderizarInventario() {
     });
 
     if (inventarioFiltrado.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="sin-resultados">No se encontraron ingredientes con ese filtro.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="sin-resultados">No se encontraron ingredientes con ese filtro.</td></tr>`;
         return;
     }
 
@@ -116,12 +116,14 @@ function renderizarInventario() {
         const estadoTexto = esBajo ? "! Nivel minimo" : "Optimo";
         const claseEstado = esBajo ? "estado-bajo" : "estado-ok";
         const infoCad = evaluarCaducidad(item.caducidad);
+        const costoUnit = (Number(item.costo) || 0).toFixed(2); // <-- Faltaba esta línea
 
         const fila = document.createElement("tr");
         fila.innerHTML = `
             <td>${item.nombre}</td>
             <td>${item.cantidad} ${item.unidad}</td>
             <td>${item.minimo} ${item.unidad}</td>
+            <td>$${costoUnit}</td>
             <td class="${infoCad.clase}">${infoCad.texto}</td>
             <td class="${claseEstado}">${estadoTexto}</td>
             <td class="acciones-tabla">
@@ -148,20 +150,29 @@ function editarIngrediente(id) {
     const nuevoMinimoStr = prompt(`Nuevo nivel minimo para "${ing.nombre}" (${ing.unidad}):`, ing.minimo);
     if (nuevoMinimoStr === null) return;
 
+    const nuevoCostoStr = prompt(`Costo unitario ($) para "${ing.nombre}" por ${ing.unidad}:`, ing.costo || 0);
+    if (nuevoCostoStr === null) return;
+
     const nuevaCaducidad = prompt(`Fecha de caducidad (AAAA-MM-DD, dejar vacío para quitar):`, ing.caducidad || "");
     if (nuevaCaducidad === null) return;
 
     const nuevaCantidad = parseInt(nuevaCantidadStr);
     const nuevoMinimo = parseInt(nuevoMinimoStr);
+    const nuevoCosto = parseFloat(nuevoCostoStr);
 
-    if (isNaN(nuevaCantidad) || nuevaCantidad < 0 || isNaN(nuevoMinimo) || nuevoMinimo < 1) {
-        alert("Ingresa valores numericos válidos (cantidad >= 0 y mínimo >= 1).");
+    if (
+        isNaN(nuevaCantidad) || nuevaCantidad < 0 ||
+        isNaN(nuevoMinimo) || nuevoMinimo < 1 ||
+        isNaN(nuevoCosto) || nuevoCosto < 0
+    ) {
+        alert("Ingresa valores numéricos válidos (cantidad >= 0, mínimo >= 1 y costo >= 0).");
         return;
     }
 
     const diferencia = nuevaCantidad - ing.cantidad;
     ing.cantidad = nuevaCantidad;
     ing.minimo = nuevoMinimo;
+    ing.costo = nuevoCosto;
     ing.caducidad = nuevaCaducidad.trim();
 
     if (diferencia !== 0) {
@@ -195,6 +206,7 @@ const formEntrada = document.getElementById("form-entrada");
         const cantidad = parseInt(document.getElementById("cantidad-ing").value);
         const unidad = document.getElementById("unidad-ing").value.trim();
         const minimo = parseInt(document.getElementById("minimo-ing").value);
+        const costo = parseFloat(document.getElementById("costo-ing").value) || 0;
         const caducidad = document.getElementById("caducidad-ing").value;
 
         const existente = inventario.find(
@@ -204,12 +216,13 @@ const formEntrada = document.getElementById("form-entrada");
         if (existente) {
             existente.cantidad += cantidad;
             existente.minimo = minimo;
+            existente.costo = costo;
             if (caducidad) {
                 existente.caducidad = caducidad;
             }
         } else {
             const nuevoId = inventario.length > 0 ? Math.max(...inventario.map(i => i.id)) + 1 : 1;
-            inventario.push({ id: nuevoId, nombre, cantidad, unidad, minimo, caducidad: caducidad || "" });
+            inventario.push({ id: nuevoId, nombre, cantidad, unidad, minimo, costo, caducidad: caducidad || "" });
         }
 
         registrarMovimiento("Entrada", nombre, `+${cantidad} ${unidad}`);
@@ -253,17 +266,33 @@ function prepararReceta(recetaId) {
     actualizarTodo(); // Actualiza tabla, alertas, cocina y meseros
 }
 
+// H16: Calcular el costo total de producción de una receta
+function calcularCostoReceta(receta) {
+    return receta.ingredientes.reduce((total, req) => {
+        const ing = inventario.find(item => item.id === req.ingredienteId);
+        const costoUnit = ing && ing.costo ? ing.costo : 0;
+        return total + (costoUnit * req.cantidad);
+    }, 0);
+}
+
 function renderizarCocina() {
     const divCocina = document.getElementById("lista-cocina");
     divCocina.innerHTML = "";
 
     recetas.forEach(receta => {
         const disponible = hayIngredientesSuficientes(receta);
+        const costoProduccion = calcularCostoReceta(receta);
+        const precioSugerido = costoProduccion * 3;
+
         const tarjeta = document.createElement("div");
         tarjeta.className = "tarjeta-receta";
 
         tarjeta.innerHTML = `
             <strong>${receta.nombre}</strong>
+            <div class="info-costo-receta">
+                <span>Costo producción: <strong>$${costoProduccion.toFixed(2)}</strong></span>
+                <span>Precio sugerido (x3): <strong>$${precioSugerido.toFixed(2)}</strong></span>
+            </div>
             <div class="acciones-receta">
                 <button onclick="prepararReceta(${receta.id})" ${!disponible ? "disabled" : ""}>
                     ${disponible ? "Preparar (- ingredientes)" : "Sin stock"}
@@ -562,6 +591,36 @@ function renderizarKardex() {
 
 document.getElementById("filtro-kardex").addEventListener("change", renderizarKardex);
 
+//H13 Vistas por rol (pestañas)
+function cambiarPestana(tabId) {
+    const paneles = document.querySelectorAll("main .panel");
+    const botones = document.querySelectorAll(".tab-btn");
+
+    paneles.forEach(panel => {
+        if (tabId === "todos" || panel.id === tabId) {
+            panel.classList.remove("panel-oculto");
+        } else {
+            panel.classList.add("panel-oculto");
+        }
+    });
+
+    botones.forEach(btn => {
+        if (btn.dataset.tab === tabId) {
+            btn.classList.add("activo");
+        } else {
+            btn.classList.remove("activo");
+        }
+    });
+
+    localStorage.setItem("pestanaActiva", tabId);
+}
+
+document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click" , function() {
+        cambiarPestana(this.dataset.tab);
+    });
+});
+
 function actualizarTodo() {
     renderizarInventario();
     renderizarCocina();
@@ -574,3 +633,4 @@ function actualizarTodo() {
 }
 
 actualizarTodo();
+cambiarPestana(localStorage.getItem("pestanaActiva") || "almacen");
