@@ -31,12 +31,14 @@ const recetasIniciales = [
 let inventario = JSON.parse(localStorage.getItem("inventario")) || inventarioInicial;
 let recetas = JSON.parse(localStorage.getItem("recetas")) || recetasIniciales;
 let mermas = JSON.parse(localStorage.getItem("mermas")) || [];
+let movimientos = JSON.parse(localStorage.getItem("movimientos")) || [];
 
 // Funcion para guardar cambios
 function guardarDatos() {
     localStorage.setItem("inventario", JSON.stringify(inventario));
     localStorage.setItem("recetas", JSON.stringify(recetas));
     localStorage.setItem("mermas", JSON.stringify(mermas));
+    localStorage.setItem("movimientos", JSON.stringify(movimientos));
 }
 
 //H9 Evaluar estado d3e caducidad de un ingrediente
@@ -157,9 +159,15 @@ function editarIngrediente(id) {
         return;
     }
 
+    const diferencia = nuevaCantidad - ing.cantidad;
     ing.cantidad = nuevaCantidad;
     ing.minimo = nuevoMinimo;
     ing.caducidad = nuevaCaducidad.trim();
+
+    if (diferencia !== 0) {
+        const signo = diferencia > 0 ? "+" : "";
+        registrarMovimiento("Ajuste", `${ing.nombre} (Edición manual)`, `${signo}${diferencia} ${ing.unidad}`);
+    }
 
     guardarDatos();
     actualizarTodo();
@@ -204,6 +212,8 @@ const formEntrada = document.getElementById("form-entrada");
             inventario.push({ id: nuevoId, nombre, cantidad, unidad, minimo, caducidad: caducidad || "" });
         }
 
+        registrarMovimiento("Entrada", nombre, `+${cantidad} ${unidad}`);
+
         guardarDatos();
         formEntrada.reset();
         actualizarTodo();
@@ -228,12 +238,16 @@ function prepararReceta(recetaId) {
     }
 
     // Se descuenta cada ingrediente de la receta del inventario
+    const resumen = [];
     receta.ingredientes.forEach(req => {
         const ing = inventario.find(item => item.id === req.ingredienteId);
         if (ing) {
             ing.cantidad -= req.cantidad;
+            resumen.push(`-${req.cantidad} ${ing.unidad} ${ing.nombre}`);
         }
     });
+
+    registrarMovimiento("Preparación", receta.nombre, resumen.join(", "));
 
     guardarDatos();
     actualizarTodo(); // Actualiza tabla, alertas, cocina y meseros
@@ -422,6 +436,8 @@ formMerma.addEventListener("submit", function(evento) {
         motivo: motivo
     });
 
+    registrarMovimiento("Merma", `${ing.nombre} (${motivo})`, `-${cantidad} ${ing.unidad}`);
+
     guardarDatos();
     formMerma.reset();
     actualizarTodo();
@@ -472,6 +488,9 @@ function reabastecerIngrediente(id, cantidadComprada) {
     if (!ing) return;
 
     ing.cantidad += cantidadComprada;
+
+    registrarMovimiento("Entrada", `${ing.nombre} (Compra automática)`, `+${cantidadComprada} ${ing.unidad}`);
+
     guardarDatos();
     actualizarTodo();
 }
@@ -491,6 +510,58 @@ document.getElementById("btn-copiar-compras").addEventListener("click", function
         .catch(() => alert(textoPedido));
 });
 
+//H11 Historial de movimeintos
+function registrarMovimiento(tipo, detalle, cambio) {
+    const fechaHora = new Date().toLocaleString("es-MX", {
+        dateStyle: "short",
+        timeStyle: "short"
+    });
+
+    // unshift agrega el movimiento más reciente al principio
+    movimientos.unshift({
+        fechaHora,
+        tipo,
+        detalle,
+        cambio
+    });
+}
+
+function renderizarKardex() {
+    const tbody = document.getElementById("tabla-kardex");
+    const filtro = document.getElementById("filtro-kardex").value;
+    tbody.innerHTML = "";
+
+    const filtrados = filtro === "Todos"
+        ? movimientos
+        : movimientos.filter(m => m.tipo === filtro);
+
+    if (filtrados.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="sin-resultados">No hay movimientos registrados.</td></tr>`;
+        return;
+    }
+
+    const clasesTipo = {
+        "Entrada": "badge-entrada",
+        "Preparacion": "badge-preparacion",
+        "Merma": "badge-merma",
+        "Ajuste": "badge-ajuste"
+    };
+
+    filtrados.forEach(mov => {
+        const claseBadge = clasesTipo[mov.tipo] || "badge-ajuste";
+        const fila = document.createElement("tr");
+        fila.innerHTML = `
+            <td>${mov.fechaHora}</td>
+            <td><span class="badge-tipo ${claseBadge}">${mov.tipo}</span></td>
+            <td>${mov.detalle}</td>
+            <td>${mov.cambio}</td>
+        `;
+        tbody.appendChild(fila);
+    });
+}
+
+document.getElementById("filtro-kardex").addEventListener("change", renderizarKardex);
+
 function actualizarTodo() {
     renderizarInventario();
     renderizarCocina();
@@ -499,6 +570,7 @@ function actualizarTodo() {
     renderizarSelectMermas();
     renderizarMermas();
     renderizarListaCompras();
+    renderizarKardex();
 }
 
 actualizarTodo();

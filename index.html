@@ -89,6 +89,32 @@
             </div>
             <ul id="lista-compras"></ul>
         </section>
+
+        <section id="kardex" class="panel">
+            <h2>6. Historial de Movimientos</h2>
+            <div class="barra-filtros">
+                <select id="filtro-kardex">
+                    <option value="Todos">Todos los movimientos</option>
+                    <option value="Entrada">Entradas y compras</option>
+                    <option value="Preparacion">Preparaciones en cocina</option>
+                    <option value="Merma">Mermas y caducados</option>
+                    <option value="Ajuste">Ajustes manuales</option>
+                </select>
+            </div>
+            <div class="tabla-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Fecha y Hora</th>
+                            <th>Tipo</th>
+                            <th>Detalle</th>
+                            <th>Movimiento</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-kardex"></tbody>
+                </table>
+            </div>
+        </section>
     </main>
 
     <script src="app.js"></script>
